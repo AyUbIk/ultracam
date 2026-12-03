@@ -1,0 +1,69 @@
+name: Build UltraCam APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+# contents: write нужен только чтобы прикрепить APK к GitHub Release при пуше тега v*
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (платформа 34, build-tools 34.0.0, лицензии)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Gradle 8.9 (без gradle wrapper)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Debug-ключ для подписи (чтобы APK ставился на телефон без доп. настроек)
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Сборка release APK
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Переименовать APK
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" UltraCam.apk
+          ls -lh UltraCam.apk
+
+      - name: Загрузить APK в Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraCam-apk
+          path: UltraCam.apk
+          if-no-files-found: error
+
+      - name: Прикрепить APK к Release (только для тегов v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: UltraCam.apk
