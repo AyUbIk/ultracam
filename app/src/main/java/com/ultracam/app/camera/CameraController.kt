@@ -19,6 +19,7 @@ import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.MeteringRectangle
 import android.media.Image
 import android.media.ImageReader
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -98,6 +99,8 @@ class CameraController(context: Context, private val cb: Callback) {
         fun onSessionStarted()
         fun onCameraError(msg: String)
         fun onCaptureInfo(iso: Int, exposureNs: Long, afState: Int)
+        /** Поворот (по часовой, 0/90/180/270), который Android сам применил к кадру через ROTATE_AND_CROP. */
+        fun onRotateAndCrop(deg: Int) {}
     }
 
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -118,6 +121,7 @@ class CameraController(context: Context, private val cb: Callback) {
     private var closing = false
     private var afterClosed: (() -> Unit)? = null
     private var lastReport = 0L
+    @Volatile private var lastRcDeg = -1
     private var chars: CameraCharacteristics? = null
     private var rawReader: ImageReader? = null
     private var rawJob: RawJob? = null
@@ -547,6 +551,16 @@ class CameraController(context: Context, private val cb: Callback) {
             if (settings.torch && inf.hasFlash) CameraMetadata.FLASH_MODE_TORCH else CameraMetadata.FLASH_MODE_OFF
         )
         b.set(CaptureRequest.SCALER_CROP_REGION, cropFor(settings.zoom, inf))
+
+        // Камера-сервис Android в режиме AUTO может сам повернуть и обрезать кадр под ориентацию окна.
+        // Тогда кадр в буфере уже повёрнут на 90°, а наша геометрия поворачивает его ещё раз — картинка боком.
+        // Просим отдавать кадр «как есть», поворотом занимается только рендерер.
+        if (Build.VERSION.SDK_INT >= 29) {
+            val modes = chars?.get(CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES)
+            if (modes != null && modes.contains(CameraMetadata.SCALER_ROTATE_AND_CROP_NONE)) {
+                b.set(CaptureRequest.SCALER_ROTATE_AND_CROP, CameraMetadata.SCALER_ROTATE_AND_CROP_NONE)
+            }
+        }
     }
 
     private fun applyRepeating() {
@@ -572,6 +586,21 @@ class CameraController(context: Context, private val cb: Callback) {
         override fun onCaptureCompleted(
             session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult
         ) {
+            if (Build.VERSION.SDK_INT >= 29) {
+                // Если сервис всё же применил поворот (не удалось отключить) — сообщаем рендереру, он скомпенсирует.
+                val rc = result.get(CaptureResult.SCALER_ROTATE_AND_CROP)
+                val deg = when (rc) {
+                    CameraMetadata.SCALER_ROTATE_AND_CROP_90 -> 90
+                    CameraMetadata.SCALER_ROTATE_AND_CROP_180 -> 180
+                    CameraMetadata.SCALER_ROTATE_AND_CROP_270 -> 270
+                    else -> 0
+                }
+                if (deg != lastRcDeg) {
+                    lastRcDeg = deg
+                    Log.i(TAG, "ROTATE_AND_CROP applied by camera service: $deg")
+                    cb.onRotateAndCrop(deg)
+                }
+            }
             val now = SystemClock.elapsedRealtime()
             if (now - lastReport < 500L) return
             lastReport = now

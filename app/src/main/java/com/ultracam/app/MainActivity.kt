@@ -93,6 +93,7 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
     private var optPng = false
     private var optHd = true
     private var optHq = false
+    private var rotFix = 0   // ручная поправка поворота кадра: 0/90/180/270
     private var optHud = true
     private var optGrid = false
     private var optOverlay = true
@@ -166,6 +167,7 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
 
         renderer = GlRenderer(this)
+        renderer.setRotationFix(rotFix)
         camera = CameraController(this, this)
         buildUi()
         setContentView(root)
@@ -264,6 +266,7 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
         optGrid = prefs.getBoolean("grid", false)
         optOverlay = prefs.getBoolean("overlay", true)
         optRaw = prefs.getBoolean("raw", false)
+        rotFix = prefs.getInt("rotfix", 0)
         front = prefs.getBoolean("front", false)
         profile = LookCatalog.byId(prefs.getString("profile", LookCatalog.profiles[0].id) ?: LookCatalog.profiles[0].id)
         catIndex = profile.category.ordinal
@@ -273,7 +276,7 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
         prefs.edit()
             .putBoolean("png", optPng).putBoolean("hd", optHd).putBoolean("hq", optHq)
             .putBoolean("hud", optHud).putBoolean("grid", optGrid).putBoolean("overlay", optOverlay).putBoolean("raw", optRaw)
-            .putBoolean("front", front).putString("profile", profile.id)
+            .putBoolean("front", front).putString("profile", profile.id).putInt("rotfix", rotFix)
             .apply()
     }
 
@@ -931,7 +934,7 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
             renderer.takePhoto()
             if (optRaw && camera.rawActive) {
                 val tag = profile.id
-                val rot = renderer.geometry?.rotation ?: 0
+                val rot = renderer.geometry?.shapeRotation ?: 0
                 camera.captureRaw(rot) { f ->
                     if (f != null) {
                         io.execute {
@@ -1035,6 +1038,13 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
                 if (oldHd != optHd || oldHq != optHq || oldRaw != optRaw) reopenCamera()
             }
             .setNegativeButton("Отмена", null)
+            .setNeutralButton("Поворот кадра: ${rotFix}°") { _, _ ->
+                // запасной ручной вариант, если на конкретном телефоне кадр всё равно боком
+                rotFix = (rotFix + 90) % 360
+                renderer.setRotationFix(rotFix)
+                savePrefs()
+                android.widget.Toast.makeText(this, "Поворот кадра: ${rotFix}°", android.widget.Toast.LENGTH_SHORT).show()
+            }
             .show()
     }
 
@@ -1147,6 +1157,10 @@ class MainActivity : Activity(), GlRenderer.Callback, CameraController.Callback 
 
     override fun onCameraError(msg: String) {
         runOnUiThread { showError(msg) }
+    }
+
+    override fun onRotateAndCrop(deg: Int) {
+        renderer.setRotateAndCrop(deg)
     }
 
     override fun onCaptureInfo(iso: Int, exposureNs: Long, afState: Int) {

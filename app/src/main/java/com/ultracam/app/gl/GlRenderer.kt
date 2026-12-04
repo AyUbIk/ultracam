@@ -52,6 +52,10 @@ class GlRenderer(private val cb: Callback) {
 
     @Volatile private var params: RenderParams = RenderParams.DEFAULT
     @Volatile private var deviceRot = 0
+    /** Поворот, который камера-сервис уже применил к кадру (SCALER_ROTATE_AND_CROP), по часовой: 0/90/180/270. */
+    @Volatile private var rcDeg = 0
+    /** Ручная поправка «кадр боком» из настроек: 0/90/180/270 по часовой. */
+    @Volatile private var rotFix = 0
     @Volatile var viewArea: IntArray? = null
 
     @Volatile
@@ -147,6 +151,14 @@ class GlRenderer(private val cb: Callback) {
 
     fun setDeviceRotation(deg: Int) {
         deviceRot = ((deg % 360) + 360) % 360
+    }
+
+    fun setRotateAndCrop(deg: Int) {
+        rcDeg = ((deg % 360) + 360) % 360
+    }
+
+    fun setRotationFix(deg: Int) {
+        rotFix = ((deg % 360) + 360) % 360
     }
 
     fun takePhoto() {
@@ -304,13 +316,18 @@ class GlRenderer(private val cb: Callback) {
     private fun computeGeometry(p: RenderParams): Geometry? {
         if (camW <= 0 || camH <= 0) return null
         val d = activeRotation()
-        val rot = (((sensorOri + (if (front) -d else d)) % 360) + 360) % 360
+        // Форма итогового кадра (вертикальный / горизонтальный) зависит только от положения телефона.
+        val shapeRot = (((sensorOri + (if (front) -d else d)) % 360) + 360) % 360
+        // Поворот содержимого учитывает ещё и то, что Android мог уже повернуть кадр сам (ROTATE_AND_CROP),
+        // и ручную поправку из настроек.
+        val rot = (((shapeRot - rcDeg + rotFix) % 360) + 360) % 360
         val swap = rot % 180 != 0
         val uw = if (swap) camH.toFloat() else camW.toFloat()
         val uh = if (swap) camW.toFloat() else camH.toFloat()
-        val landscape = uw >= uh
+        val landscape = shapeRot % 180 == 0
         val ar = if (recording) recAspect else p.aspect
-        val a = if (ar > 0f) (if (landscape) ar else 1f / ar) else uw / uh
+        val nat = max(camW, camH).toFloat() / min(camW, camH)
+        val a = if (ar > 0f) (if (landscape) ar else 1f / ar) else (if (landscape) nat else 1f / nat)
         val camA = uw / uh
         val cw: Float
         val ch: Float
@@ -326,7 +343,7 @@ class GlRenderer(private val cb: Callback) {
         val s = if (longSide > limit) limit / longSide else 1f
         val ow = max(16, ((cw * s).toInt() / 8) * 8)
         val oh = max(16, ((ch * s).toInt() / 8) * 8)
-        return Geometry(ow, oh, camW, camH, rot, front, cw, ch)
+        return Geometry(ow, oh, camW, camH, rot, front, cw, ch, shapeRot)
     }
 
     private fun sameGeometry(a: Geometry?, b: Geometry): Boolean {
@@ -417,10 +434,15 @@ class GlRenderer(private val cb: Callback) {
         }
 
         // статистика и адаптация нагрузки
-        GLES20.glFinish()
+        // glFinish блокирует CPU до конца работы GPU — делаем его только на каждом 15-м кадре,
+        // чтобы честно замерять время рендера для адаптации качества; на остальных кадрах хватает glFlush.
+        val measure = frameIdx % 15L == 0L
+        if (measure) GLES20.glFinish() else GLES20.glFlush()
         val tEnd = SystemClock.elapsedRealtime()
-        val dur = (tEnd - tStart).toFloat()
-        renderMsAvg = if (renderMsAvg == 0f) dur else renderMsAvg * 0.9f + dur * 0.1f
+        if (measure) {
+            val dur = (tEnd - tStart).toFloat()
+            renderMsAvg = if (renderMsAvg == 0f) dur else renderMsAvg * 0.7f + dur * 0.3f
+        }
         fpsFrames++
         if (tEnd - fpsT0 >= 1000L) {
             val fps = fpsFrames * 1000f / (tEnd - fpsT0).toFloat()

@@ -95,16 +95,28 @@ class Pipeline {
         GLES20.glTexParameteri(GLES30.GL_TEXTURE_3D, GLES30.GL_TEXTURE_WRAP_R, GLES20.GL_CLAMP_TO_EDGE)
     }
 
+    /** Время (мс) последней неудачной компиляции шейдера; повторяем попытку не чаще раза в 3 секунды. */
+    private val progFailAt = HashMap<String, Long>()
+
     private fun prog(key: String, fs: String): Program? {
-        if (progs.containsKey(key)) return progs[key]
+        val cached = progs[key]
+        if (cached != null) return cached
+        val failed = progFailAt[key]
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (failed != null && now - failed < 3000L) return null
         val p = try {
             Program(key, Shaders.VS, fs)
         } catch (t: Throwable) {
             Log.e(GlUtil.TAG, "Shader $key failed", t)
-            onShaderError?.invoke("Шейдер «$key»: ${t.message}")
+            if (failed == null) onShaderError?.invoke("Шейдер «$key»: ${t.message}")
             null
         }
-        progs[key] = p
+        if (p != null) {
+            progs[key] = p
+            progFailAt.remove(key)
+        } else {
+            progFailAt[key] = now
+        }
         return p
     }
 
@@ -723,6 +735,7 @@ class Pipeline {
         releaseBuffers()
         for (p in progs.values) p?.release()
         progs.clear()
+        progFailAt.clear()
         quad?.release(); quad = null
         ingestQuad?.release(); ingestQuad = null
         flipQuad?.release(); flipQuad = null

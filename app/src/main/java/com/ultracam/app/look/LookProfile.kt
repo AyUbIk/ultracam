@@ -13,6 +13,8 @@ enum class Category(val title: String) {
     VIDEO("Видео"),
     OPTICS("Оптика"),
     FILM("Плёнка"),
+    SUNSET("Закаты"),
+    NIGHT("Ночь · Неон"),
     BW("Ч/Б"),
     SCENE("Сцены")
 }

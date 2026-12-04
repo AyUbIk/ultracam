@@ -16,7 +16,9 @@ class Geometry(
     val rotation: Int,
     val mirror: Boolean,
     val cropW: Float,
-    val cropH: Float
+    val cropH: Float,
+    /** Поворот «как у JPEG_ORIENTATION» (сенсор + положение телефона), без поправок на ROTATE_AND_CROP. Нужен для EXIF/DNG. */
+    val shapeRotation: Int = rotation
 ) {
     /** Угол в выходном кадре (u,v в 0..1, v вверх) -> координаты в потоке камеры (0..1, y вверх). */
     fun outputToStream(u: Float, v: Float): FloatArray {

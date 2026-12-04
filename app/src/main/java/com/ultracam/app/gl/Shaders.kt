@@ -106,7 +106,10 @@ layout(location = 0) out vec4 o;
 
 vec3 hl(vec2 uv) {
     vec3 c = textureLod(uTex, uv, uLod).rgb;
-    float br = max(c.r, max(c.g, c.b));
+    // яркость = смесь max-канала и светимости: чистый насыщенный цвет (красная вывеска, синяя ткань)
+    // даёт ~60% свечения вместо 100%, а настоящий белый источник — полное
+    float mx = max(c.r, max(c.g, c.b));
+    float br = mix(mx, dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.4);
     float k = max(uKnee, 0.001);
     float rq = clamp(br - (uThr - k), 0.0, 2.0 * k);
     rq = 0.25 / k * rq * rq;

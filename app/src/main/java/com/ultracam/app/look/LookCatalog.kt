@@ -270,6 +270,117 @@ object LookCatalog {
             aspect = A43, mono = 1f, lowRes = 480, lumaBlur = 0.8f, scan = 0.3f, jitter = 0.3f,
             staticNoise = 0.03f, noise = 0.05f, contrast = 0.2f, baseIso = 800f,
             overlay = OverlayStyle.CAMCORDER
+        ),
+
+        // ───────────── Закаты (по референсам) ─────────────
+        LookProfile(
+            id = "sun_violet_gold", name = "Violet Gold Sunset", category = Category.SUNSET,
+            info = "Фиолетовые облака и золотое солнце: плотный, насыщенный закат",
+            contrast = 0.28f, saturation = 1.45f, blackLift = -0.02f, baseEv = -0.2f,
+            gain = v(1.04f, 0.98f, 1.03f), shadowTint = v(0.03f, -0.01f, 0.05f), highTint = v(0.05f, 0.02f, -0.04f),
+            thr = 0.78f, bloom = 0.35f, bloomSize = 0.7f, halation = 0.25f, halationTint = v(1.0f, 0.5f, 0.25f),
+            lightKeep = 0.6f, vignette = 0.15f, grain = 0.015f, baseIso = 100f
+        ),
+        LookProfile(
+            id = "sun_golden_city", name = "Golden Hour City", category = Category.SUNSET,
+            info = "Город в золотой час: янтарное небо, тёплые стёкла, мягкие облака",
+            contrast = 0.22f, saturation = 1.12f, blackLift = 0.01f,
+            gain = v(1.06f, 1.0f, 0.92f), shadowTint = v(0.015f, 0f, 0f), highTint = v(0.05f, 0.025f, -0.04f),
+            thr = 0.80f, bloom = 0.3f, halation = 0.3f, halationTint = v(1.0f, 0.45f, 0.15f),
+            lightKeep = 0.55f, vignette = 0.2f, grain = 0.02f, baseIso = 200f
+        ),
+        LookProfile(
+            id = "sun_crimson_sea", name = "Crimson Sea", category = Category.SUNSET,
+            info = "Багровый закат над морем: красно-малиновое небо, тёмная вода",
+            contrast = 0.35f, saturation = 1.55f, blackLift = -0.02f, baseEv = -0.35f,
+            gain = v(1.10f, 0.93f, 0.97f), shadowTint = v(0.035f, -0.015f, 0.02f), highTint = v(0.06f, 0f, -0.02f),
+            thr = 0.74f, bloom = 0.4f, halation = 0.5f, halationTint = v(1.0f, 0.15f, 0.10f),
+            soft = 0.05f, lightKeep = 0.65f, vignette = 0.25f, grain = 0.02f, baseIso = 100f
+        ),
+        LookProfile(
+            id = "sun_afterglow", name = "Afterglow Dusk", category = Category.SUNSET,
+            info = "После заката: глубокое синее небо и оранжевая полоса у горизонта",
+            contrast = 0.33f, saturation = 1.3f, blackLift = -0.03f, baseEv = -0.3f,
+            gain = v(0.98f, 1.0f, 1.05f), shadowTint = v(-0.015f, 0f, 0.035f), highTint = v(0.06f, 0.02f, -0.05f),
+            thr = 0.76f, bloom = 0.3f, halation = 0.3f, halationTint = v(1.0f, 0.4f, 0.10f),
+            lightKeep = 0.65f, vignette = 0.28f, grain = 0.02f, baseIso = 200f
+        ),
+        LookProfile(
+            id = "sun_twilight_surf", name = "Twilight Surf", category = Category.SUNSET,
+            info = "Сумерки: сине-фиолетовое небо, розовая дымка, широкий угол с бочкой",
+            contrast = 0.15f, saturation = 1.2f, blackLift = 0.02f, distortion = 0.16f,
+            gain = v(1.0f, 0.98f, 1.05f), shadowTint = v(0.02f, 0f, 0.04f), highTint = v(0.05f, 0.01f, -0.03f),
+            thr = 0.80f, bloom = 0.3f, soft = 0.05f, lightKeep = 0.5f, vignette = 0.2f,
+            grain = 0.015f, baseIso = 100f
+        ),
+        LookProfile(
+            id = "sun_meadow_flare", name = "Meadow Flare", category = Category.SUNSET,
+            info = "Контровое солнце: молочная дымка, вертикальная полоса блика, мягкое стекло",
+            lowRes = 1280, contrast = -0.05f, saturation = 0.95f, blackLift = 0.04f,
+            gain = v(1.0f, 1.02f, 0.95f), thr = 0.60f, bloom = 0.8f, bloomSize = 0.9f,
+            smearV = 0.8f, smearLen = 1f, smearTint = v(1.0f, 0.82f, 0.60f),
+            haze = 0.30f, hazeColor = v(0.95f, 0.95f, 0.85f), soft = 0.25f, edgeBlur = 0.3f,
+            chroma = 0.3f, vignette = 0.3f, grain = 0.03f, baseIso = 200f, lightKeep = 0.5f
+        ),
+
+        // ───────────── Ночь · Неон (по референсам) ─────────────
+        LookProfile(
+            id = "neon_rain_violet", name = "Neon Rain Violet", category = Category.NIGHT,
+            info = "Мокрая неоновая улица: пурпур и маджента, сильное свечение вывесок",
+            contrast = 0.30f, saturation = 1.5f, blackLift = -0.02f, baseEv = -0.3f,
+            gain = v(1.05f, 0.85f, 1.15f), shadowTint = v(0.04f, -0.02f, 0.07f), highTint = v(0.04f, -0.02f, 0.04f),
+            thr = 0.60f, bloom = 0.9f, bloomSize = 0.7f, bloomTint = v(1.0f, 0.7f, 1.0f),
+            halation = 0.5f, halationTint = v(1.0f, 0.2f, 0.6f),
+            streakH = 0.25f, streakHLen = 0.5f, streakHTint = v(0.9f, 0.4f, 1.0f),
+            haze = 0.08f, hazeColor = v(0.6f, 0.2f, 0.8f), soft = 0.1f, chroma = 0.4f,
+            lightKeep = 0.8f, vignette = 0.2f, grain = 0.035f, baseIso = 800f
+        ),
+        LookProfile(
+            id = "night_2077", name = "Night City 2077", category = Category.NIGHT,
+            info = "Киберпанк-город: бирюзовые тени, розово-оранжевый неон, дымка",
+            contrast = 0.30f, saturation = 1.25f, blackLift = -0.02f, baseEv = -0.3f,
+            gain = v(0.97f, 1.0f, 1.03f), shadowTint = v(-0.02f, 0.025f, 0.03f), highTint = v(0.05f, 0f, 0.02f),
+            thr = 0.66f, bloom = 0.6f, bloomTint = v(1.0f, 0.8f, 0.95f),
+            halation = 0.45f, halationTint = v(1.0f, 0.35f, 0.5f),
+            streakH = 0.3f, streakHLen = 0.6f, streakHTint = v(1.0f, 0.5f, 0.8f),
+            haze = 0.12f, hazeColor = v(0.35f, 0.65f, 0.65f), chroma = 0.35f,
+            lightKeep = 0.8f, vignette = 0.25f, grain = 0.03f, baseIso = 800f
+        ),
+        LookProfile(
+            id = "night_dusk_teal", name = "Dusk City Teal", category = Category.NIGHT,
+            info = "Сумеречный город: холодное облачное небо, тёплые окна, красная полоса заката",
+            contrast = 0.20f, saturation = 1.15f, blackLift = -0.01f, baseEv = -0.2f,
+            gain = v(0.97f, 1.0f, 1.04f), shadowTint = v(-0.01f, 0.01f, 0.03f), highTint = v(0.04f, 0.015f, -0.03f),
+            thr = 0.74f, bloom = 0.35f, halation = 0.35f, halationTint = v(1.0f, 0.5f, 0.15f),
+            lightKeep = 0.6f, vignette = 0.2f, grain = 0.03f, baseIso = 400f
+        ),
+        LookProfile(
+            id = "night_coast_haze", name = "Night Coast Haze", category = Category.NIGHT,
+            info = "Ночной берег: тёмная вода, жёлтая дымка над огнями, длинные отражения",
+            contrast = 0.25f, saturation = 1.1f, blackLift = -0.03f, baseEv = -0.4f,
+            gain = v(1.02f, 1.0f, 0.96f), shadowTint = v(-0.01f, 0f, 0.025f), highTint = v(0.05f, 0.03f, -0.04f),
+            thr = 0.70f, bloom = 0.55f, bloomSize = 0.8f, halation = 0.35f, halationTint = v(1.0f, 0.7f, 0.25f),
+            haze = 0.15f, hazeColor = v(0.70f, 0.62f, 0.30f), soft = 0.1f,
+            lightKeep = 0.8f, vignette = 0.25f, grain = 0.035f, baseIso = 800f
+        ),
+        LookProfile(
+            id = "night_xmas_bokeh", name = "Xmas Lights Bokeh", category = Category.NIGHT,
+            info = "Праздничные гирлянды: синие тени, оранжевые огни, густое свечение и зерно",
+            contrast = 0.25f, saturation = 1.2f, blackLift = 0.01f, baseEv = -0.4f,
+            gain = v(1.0f, 1.0f, 1.04f), shadowTint = v(-0.02f, 0f, 0.045f), highTint = v(0.06f, 0.02f, -0.05f),
+            thr = 0.62f, bloom = 0.95f, bloomSize = 0.85f, halation = 0.7f, halationTint = v(1.0f, 0.45f, 0.15f),
+            stars = 0.25f, starRays = 6, starLen = 0.3f, soft = 0.2f, edgeBlur = 0.3f, haze = 0.06f,
+            lightKeep = 0.75f, grain = 0.06f, grainSize = 1.8f, grainFps = 24f, dust = 0.15f,
+            vignette = 0.3f, baseIso = 1000f
+        ),
+        LookProfile(
+            id = "night_cine_streak", name = "Cinema Streak Night", category = Category.NIGHT,
+            info = "Ночное кино: длинный холодный горизонтальный блик через неоновые вывески",
+            contrast = 0.28f, saturation = 1.1f, baseEv = -0.3f, distortion = 0.1f,
+            shadowTint = v(-0.01f, 0f, 0.03f), highTint = v(0.04f, 0.01f, -0.03f),
+            thr = 0.66f, bloom = 0.7f, halation = 0.5f,
+            streakH = 1.0f, streakHLen = 0.9f, streakHTint = v(0.65f, 0.80f, 1.0f), soft = 0.15f,
+            lightKeep = 0.8f, grain = 0.05f, grainFps = 24f, vignette = 0.35f, baseIso = 800f
         )
     )
 
